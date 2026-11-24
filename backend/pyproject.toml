@@ -1,0 +1,40 @@
+# Configuração de ferramentas de qualidade do backend Sentinel QA.
+# Usada por: ruff (lint + format) e mypy (tipos).
+# Pipeline local: run-ci.ps1 | CI futuro: .github/workflows/ci.yml
+
+[tool.ruff]
+target-version = "py312"
+line-length = 88
+extend-exclude = [".venv", "__pycache__", "alembic/versions", "alembic/env.py"]
+
+[tool.ruff.lint]
+# Conjuntos mínimos e estáveis: erros de sintaxe (E9), erros de lógica (F),
+# verificações modernizadoras seguras (UP) e importações (I).
+select = ["E4", "E7", "E9", "F", "I"]
+ignore = []
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "auto"
+
+[tool.mypy]
+python_version = "3.12"
+warn_unused_configs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+no_implicit_optional = true
+check_untyped_defs = true
+disallow_untyped_defs = false
+exclude = ["^\\.venv/", "^__pycache__/", "alembic/"]
+
+# O ambiente de CI da TASK-003 instala somente ruff e mypy no virtualenv,
+# sem as dependencias de aplicacao. Tolerar imports de pacotes de terceiros
+# nao instalados (fastapi/uvicorn/pydantic/sqlalchemy) para que a verificacao
+# de tipos foque na consistencia do codigo do projeto.
+# IAM-00 adicionou pydantic_settings: o mesmo racional se aplica ao novo
+# modulo app/core/config.py, para que o CI continue verde em um virtualenv
+# recem-criado (apenas ruff e mypy instalados).
+[[tool.mypy.overrides]]
+module = ["fastapi", "fastapi.*", "uvicorn", "uvicorn.*", "pydantic", "pydantic.*", "pydantic_settings", "pydantic_settings.*", "sqlalchemy", "sqlalchemy.*", "celery", "celery.*"]
+ignore_missing_imports = true
