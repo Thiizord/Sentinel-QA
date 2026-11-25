@@ -45,6 +45,10 @@ class Settings(BaseSettings):
     app_env: str = "development"
     cors_origins: str = ""
 
+    # --- Bootstrap do primeiro admin (usadas apenas pelo script bootstrap_admin) ---
+    admin_email: str = ""
+    admin_password: str = ""
+
     # --- Persistência ---
     database_url: str
 
@@ -72,7 +76,12 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_production_secret_key(self) -> Self:
-        """Recusa segredos de desenvolvimento quando APP_ENV=production."""
+        """Valida segredos e parâmetros de bootstrap.
+
+        Recusa segredos de desenvolvimento quando APP_ENV=production e valida
+        o par ADMIN_EMAIL/ADMIN_PASSWORD usado pelo script de bootstrap do
+        primeiro admin.
+        """
         if self.app_env == "production":
             if self.secret_key in DEV_SECRET_KEY_PLACEHOLDERS:
                 raise ValueError(
@@ -80,6 +89,28 @@ class Settings(BaseSettings):
                     "usado com APP_ENV=production. Gere uma chave aleatória de alta "
                     "entropia."
                 )
+
+        has_email = bool(self.admin_email)
+        has_password = bool(self.admin_password)
+
+        # (a) As duas variáveis devem ser preenchidas em conjunto.
+        if has_email != has_password:
+            raise ValueError("ADMIN_EMAIL and ADMIN_PASSWORD must be set together")
+
+        # (b) Com ambas preenchidas, validar formato e placeholders.
+        if has_email and has_password:
+            if "@" not in self.admin_email:
+                raise ValueError("ADMIN_EMAIL is not a valid email")
+            if self.app_env == "production" and (
+                self.admin_email.startswith("dev-only")
+                or self.admin_password.startswith("dev-only")
+            ):
+                raise ValueError(
+                    "ADMIN_EMAIL/ADMIN_PASSWORD use placeholder values; "
+                    "set real values for production"
+                )
+
+        # (c) Ambas vazias: bootstrap é opcional, sem erro.
         return self
 
 
