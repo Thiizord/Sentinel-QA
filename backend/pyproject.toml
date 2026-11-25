@@ -35,6 +35,7 @@ exclude = ["^\\.venv/", "^__pycache__/", "alembic/"]
 # IAM-00 adicionou pydantic_settings: o mesmo racional se aplica ao novo
 # modulo app/core/config.py, para que o CI continue verde em um virtualenv
 # recem-criado (apenas ruff e mypy instalados).
+# IAM-02 adicionou bcrypt (hash de senha), pelo mesmo motivo.
 [[tool.mypy.overrides]]
-module = ["fastapi", "fastapi.*", "uvicorn", "uvicorn.*", "pydantic", "pydantic.*", "pydantic_settings", "pydantic_settings.*", "sqlalchemy", "sqlalchemy.*", "celery", "celery.*"]
+module = ["fastapi", "fastapi.*", "uvicorn", "uvicorn.*", "pydantic", "pydantic.*", "pydantic_settings", "pydantic_settings.*", "sqlalchemy", "sqlalchemy.*", "celery", "celery.*", "bcrypt", "bcrypt.*"]
 ignore_missing_imports = true
