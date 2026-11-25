@@ -108,6 +108,7 @@ A comunicação entre frontend e backend é síncrona (REST/JSON). A comunicaç�
 ### DEC-12: Autenticação JWT stateless
 **Decisão:** Utilizar JWT para sessões de usuário, sem servidor de sessão centralizado.
 **Justificativa:** Simplifica escalabilidade horizontal futura e elimina necessidade de armazenar sessões no backend. Adequado para MVP com um único nó.
+**Nota:** Modelo híbrido: access token stateless (JWT HS256, 15 min) + refresh token opaco com rotação e revogação em banco. Ver ADR-001 e ADR-002.
 
 ## 5. Comunicação entre módulos
 

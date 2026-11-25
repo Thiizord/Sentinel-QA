@@ -9,7 +9,7 @@ O backend é implementado em Python + FastAPI. Todos os controles de segurança 
 ## 1. Segurança da plataforma
 
 ### 1.1 Autenticação e autorização
-- Autenticação via JWT (access token de curta duração, ex: 15 min) e refresh token opcional.
+- Autenticação via JWT (access token stateless de curta duração, ex: 15 min) e refresh token obrigatório com rotação e revogação em banco (modelo híbrido). Ver ADR-001 e ADR-002.
 - Senhas armazenadas com bcrypt (fator de custo ≥ 12).
 - RBAC com três papéis: `admin`, `manager`, `viewer`.
 - Endpoints protegidos por middleware de autenticação e autorização (FastAPI Dependencies).
@@ -17,7 +17,9 @@ O backend é implementado em Python + FastAPI. Todos os controles de segurança 
 
 ### 1.2 Proteção contra ataques comuns
 - **CORS:** Configuração restritiva via `CORSMiddleware` do FastAPI, apenas origens confiáveis (ex: `http://localhost:5173` em desenvolvimento, domínio de produção configurado via variável de ambiente).
-- **Rate limiting:** Limite de requisições por IP e por usuário (ex: 100 req/min para autenticação, 1000 req/min para API geral), via middleware ou biblioteca compatível com FastAPI (ex: `slowapi`).
+- **Rate limiting:** Limite de requisições por IP e por usuário (ex: 100 req/min para autenticação, 1000 req/min para API geral), via middleware ou biblioteca compatível com FastAPI (ex: `slowapi`). Aplicado em `/auth/login` já na Fase 2 (ver ADR-002, decisão D-3).
+- **CSRF para refresh token via cookie:** Se o refresh token for enviado em cookie `httpOnly`/`SameSite`, o endpoint de refresh deve ser protegido contra CSRF (ex: header customizado `X-Refresh-Token` ou padrão de token duplo). Ver ADR-002, decisão IAM-12.
+- **API_INTERNAL_KEY:** Variável de ambiente usada para autenticação entre serviços internos do backend (ex: worker Celery comunicando-se com a API) quando não houver contexto de usuário. Nunca exposta ao frontend nem ao cliente final.
 - **Helmet equivalente:** Headers de segurança via middleware (Content-Security-Policy, X-Frame-Options, X-Content-Type-Options, Strict-Transport-Security).
 - **Validação de entrada:** Todos os dados de entrada validados com schemas Pydantic. URLs de alvo devem ser HTTP/HTTPS válidos e não apontar para endereços internos (veja SSRF abaixo).
 - **Sanitização de saída:** Dados exibidos no frontend escapados para prevenir XSS refletido.
@@ -88,8 +90,9 @@ Testes de segurança (scanning) e funcionais podem enviar dados ao alvo (formul�
 |---|---|---|
 | SSRF | Bloqueio de IPs privados + allowlist opcional | Lista de bloqueio dinâmica, integração com threat intelligence |
 | Credenciais alvo | Criptografia local (AES) | HashiCorp Vault / AWS Secrets Manager / Azure Key Vault |
-| Auditoria | Logs básicos de execução | Log de auditoria imutável (append-only) com quem executou o quê |
+| Auditoria | Logs básicos de execução + log de auditoria imutável (append-only) com quem executou o quê (Fase 2, ver ADR-002) | Log de auditoria avançado com integração SIEM |
 | Isolamento | Task Celery isolada | Containers efêmeros por execução (rootless) |
 | Destrutivo | Confirmação no frontend | Assinatura digital de aprovação por gerente |
+| Rate limiting | 100 req/min autenticação, 1000 req/min API geral (Fase 2, ver ADR-002) | Limite dinâmico por usuário/IP integrado ao IAM |
 
 ---

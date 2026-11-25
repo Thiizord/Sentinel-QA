@@ -18,6 +18,7 @@ Este documento define os módulos do Sentinel QA, suas responsabilidades, limite
 **Interfaces (FastAPI):**
 - `POST /auth/register`
 - `POST /auth/login`
+- `POST /auth/refresh`
 - `POST /auth/logout`
 - `GET /users/me`
 - `GET /users`, `POST /users`, `PUT /users/:id`, `DELETE /users/:id` (admin)

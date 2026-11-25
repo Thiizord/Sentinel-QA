@@ -30,15 +30,21 @@ Este documento define as fases de desenvolvimento, dependências e prioridades. 
 **Dependências:** Nenhuma.
 
 ### Fase 2 — Identidade e Acesso
-**Objetivo:** Usuários podem se cadastrar, logar e ter sessão válida.
+**Objetivo:** Usuários podem se cadastrar, logar e ter sessão válida, com controle de acesso e auditoria básica.
 **Tarefas:**
-- Modelo `users` no PostgreSQL via SQLAlchemy.
-- Endpoints de registro, login, logout (FastAPI + Pydantic).
-- Geração e validação de JWT.
-- Middleware/Dependency de autenticação.
-- RBAC básico (admin, manager, viewer).
-**Critério de aceite:** Usuário se cadastra, faz login, recebe JWT, acessa rota protegida e é rejeitado sem token.
+- Modelo `users` no PostgreSQL via SQLAlchemy (incluindo coluna `token_version`).
+- Modelo `refresh_tokens` (sessões de refresh, hash SHA-256, rotação e revogação).
+- Endpoints de registro, login, logout, refresh (FastAPI + Pydantic).
+- Geração e validação de JWT (access token stateless, 15 min).
+- Hash de senha com bcrypt (fator de custo ≥ 12).
+- Middleware/Dependency de autenticação (validação de JWT + `token_version`).
+- RBAC global básico (admin, manager, viewer).
+- Rate limiting em `/auth/login` (D-3).
+- Tabela `audit_log` mínima + service (append-only, D-2).
+- Bootstrap do primeiro admin quando registro público está desabilitado (D-1).
+**Critério de aceite:** Usuário se cadastra (ou é criado via bootstrap), faz login, recebe access + refresh tokens, acessa rota protegida, rotaciona revoga sessão, e é rejeitado sem token ou com papel insuficiente.
 **Dependências:** Fase 1.
+**Detalhamento da decomposição IAM-00 a IAM-12 e FE-01 a FE-03:** ver ADR-002 (tabela de rastreabilidade).
 
 ### Fase 3 — Projetos e Suítes
 **Objetivo:** Gerenciar projetos, suítes de teste e casos de teste.
@@ -85,14 +91,13 @@ Este documento define as fases de desenvolvimento, dependências e prioridades. 
 **Dependências:** Fases 2, 3, 4, 5.
 
 ### Fase 7 — Segurança e Hardening
-**Objetivo:** Aplicar controles de segurança antes do MVP.
+**Objetivo:** Aplicar controles de segurança restantes antes do MVP. (Rate limiting em `/auth/login` e auditoria mínima já foram entregues na Fase 2 — ver ADR-002, decisões D-2 e D-3.)
 **Tarefas:**
 - Validação SSRF (bloqueio de IPs privados, allowlist).
-- Rate limiting e CORS (FastAPI).
+- CORS (FastAPI).
 - Security headers (FastAPI middleware).
 - Sanitização de entrada e saída (Pydantic).
 - Logs sem dados sensíveis.
-- Auditoria básica de quem disparou execuções (`triggered_by`).
 - Restrição de escopo de execução (domínio do projeto).
 - Confirmação de testes destrutivos no frontend.
 - Isolamento de execução (task Celery isolada).

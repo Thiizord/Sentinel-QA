@@ -19,8 +19,41 @@ Armazena usuários da plataforma.
 | name | VARCHAR(255) | NOT NULL | Nome completo |
 | role | VARCHAR(50) | NOT NULL DEFAULT 'viewer' | admin, manager, viewer |
 | is_active | BOOLEAN | NOT NULL DEFAULT true | Usuário ativo/inativo |
+| token_version | INTEGER | NOT NULL DEFAULT 0 | Versão do token para revogação de sessão (incrementada a cada logout ou alteração de senha) |
 | created_at | TIMESTAMP | NOT NULL DEFAULT now() | Data de criação |
 | updated_at | TIMESTAMP | NOT NULL DEFAULT now() | Data de atualização |
+
+### Tabela: refresh_tokens
+Armazena sessões de refresh (token opaco, hash SHA-256). Implementado em IAM-01.
+
+| Coluna | Tipo | Nulo | Descrição |
+|---|---|---|---|
+| id | UUID | NOT NULL PK | Identificador único |
+| user_id | UUID | NOT NULL FK → users.id | Usuário dono da sessão |
+| token_hash | VARCHAR(64) | NOT NULL UNIQUE | Hash SHA-256 do token opaco (64 chars hex) |
+| family_id | UUID | NOT NULL | Agrupa a cadeia de rotações do refresh token |
+| expires_at | TIMESTAMP | NOT NULL | Data de expiração do token |
+| revoked_at | TIMESTAMP | NULL | Data de revogação (nulo = ativo) |
+| replaced_by_id | UUID | NULL FK → refresh_tokens.id | Token que substituiu este (rotação) |
+| user_agent | TEXT | NULL | User-Agent do cliente na criação |
+| ip_address | VARCHAR(45) | NULL | IPv4/IPv6 do cliente na criação |
+| created_at | TIMESTAMP | NOT NULL DEFAULT now() | Data de criação |
+| last_used_at | TIMESTAMP | NULL | Último uso do token |
+
+### Tabela: audit_log
+Log de auditoria append-only (quem executou o quê). Proposto, Fase 2, ainda não implementado.
+
+| Coluna | Tipo | Nulo | Descrição |
+|---|---|---|---|
+| id | UUID | NOT NULL PK | Identificador único |
+| user_id | UUID | NULL FK → users.id | Usuário que executou a ação (nulo se sistema) |
+| action | VARCHAR(100) | NOT NULL | Tipo de ação (ex: login, logout, execução, exportação) |
+| entity_type | VARCHAR(100) | NULL | Tipo de entidade afetada (ex: user, project, suite, execution) |
+| entity_id | UUID | NULL | ID da entidade afetada |
+| details | JSONB | NULL | Detalhes adicionais da ação (estrutura livre) |
+| ip_address | VARCHAR(45) | NULL | IP de origem da ação |
+| user_agent | TEXT | NULL | User-Agent do cliente |
+| created_at | TIMESTAMP | NOT NULL DEFAULT now() | Data/hora da ação |
 
 ### Tabela: projects
 Projetos de teste, cada um vinculado a uma aplicação web alvo.
@@ -168,6 +201,9 @@ WHERE ex.id = '<execution_id>';
 - `executions(suite_id)`, `executions(status)`, `executions(created_at)`.
 - `execution_results(execution_id)`, `execution_results(test_case_id)`, `execution_results(status)`.
 - `evidence(execution_id)`, `evidence(test_case_id)`.
+- `refresh_tokens(user_id)`, `refresh_tokens(token_hash)` único, `refresh_tokens(family_id)`, `refresh_tokens(expires_at)`.
+- `audit_log(user_id)`, `audit_log(action)`, `audit_log(created_at)`.
+- `users(token_version)` (para verificação de revogação de access token).
 
 ## 6. Diferença entre MVP e futuro
 
@@ -189,8 +225,23 @@ CREATE TABLE users (
     name VARCHAR(255) NOT NULL,
     role VARCHAR(50) NOT NULL DEFAULT 'viewer',
     is_active BOOLEAN NOT NULL DEFAULT true,
+    token_version INTEGER NOT NULL DEFAULT 0,
     created_at TIMESTAMP NOT NULL DEFAULT now(),
     updated_at TIMESTAMP NOT NULL DEFAULT now()
+);
+
+CREATE TABLE refresh_tokens (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL REFERENCES users(id),
+    token_hash VARCHAR(64) NOT NULL UNIQUE,
+    family_id UUID NOT NULL,
+    expires_at TIMESTAMP NOT NULL,
+    revoked_at TIMESTAMP,
+    replaced_by_id UUID REFERENCES refresh_tokens(id),
+    user_agent TEXT,
+    ip_address VARCHAR(45),
+    created_at TIMESTAMP NOT NULL DEFAULT now(),
+    last_used_at TIMESTAMP
 );
 
 CREATE TABLE projects (
@@ -270,6 +321,18 @@ CREATE TABLE evidence (
     file_path VARCHAR(1024) NOT NULL,
     file_size_bytes BIGINT,
     mime_type VARCHAR(100),
+    created_at TIMESTAMP NOT NULL DEFAULT now()
+);
+
+CREATE TABLE audit_log (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID REFERENCES users(id),
+    action VARCHAR(100) NOT NULL,
+    entity_type VARCHAR(100),
+    entity_id UUID,
+    details JSONB,
+    ip_address VARCHAR(45),
+    user_agent TEXT,
     created_at TIMESTAMP NOT NULL DEFAULT now()
 );
 ```
