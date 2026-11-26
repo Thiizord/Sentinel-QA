@@ -1,18 +1,33 @@
 """Rotas de autenticação (v1).
 
-Esta tarefa implementa apenas POST /auth/register. Os endpoints de login,
-logout e refresh pertencem à IAM-05.
+Cobre o registro público (IAM-04) e o ciclo de sessão (IAM-05): login com
+emissão de tokens, refresh com rotação e logout com revogação de família.
+
+A dependência `get_current_user` e as regras de RBAC pertencem às IAM-06 e
+IAM-07 e não são implementadas aqui.
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.database import get_db
-from app.schemas.auth import RegisterRequest
+from app.core.rate_limit import limiter
+from app.schemas.auth import (
+    LoginRequest,
+    RefreshRequest,
+    RegisterRequest,
+    TokenResponse,
+)
 from app.schemas.user import UserResponse
-from app.services.auth import register_user
+from app.services.auth import (
+    authenticate_user,
+    issue_tokens,
+    register_user,
+    revoke_family,
+    rotate_refresh_token,
+)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -50,3 +65,86 @@ async def register(
         ) from exc
 
     return UserResponse.model_validate(user)
+
+
+@router.post("/login", response_model=TokenResponse)
+@limiter.limit(settings.rate_limit_login)
+async def login(
+    request: Request,
+    data: LoginRequest,
+    db: AsyncSession = Depends(get_db),
+) -> TokenResponse:
+    """Autentica o usuário e emite um par access + refresh.
+
+    Email inexistente e senha incorreta devolvem a mesma mensagem, para não
+    revelar a existência da conta. O par de tokens é rotacionado a cada uso
+    do refresh.
+    """
+    user = await authenticate_user(db, data.email, data.password)
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid credentials",
+        )
+
+    if not user.is_active:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Account disabled",
+        )
+
+    access_token, refresh_token = await issue_tokens(
+        db,
+        user,
+        request.headers.get("user-agent"),
+        request.client.host if request.client else None,
+    )
+    return TokenResponse(
+        access_token=access_token,
+        refresh_token=refresh_token,
+        expires_in=settings.access_token_expire_minutes * 60,
+    )
+
+
+@router.post("/refresh", response_model=TokenResponse)
+async def refresh(
+    request: Request,
+    data: RefreshRequest,
+    db: AsyncSession = Depends(get_db),
+) -> TokenResponse:
+    """Rotaciona o refresh token e emite um novo par de tokens.
+
+    O refresh token anterior deixa de valer. Reapresentar um token já
+    rotacionado é tratado como reuso e revoga toda a família da sessão.
+    """
+    result = await rotate_refresh_token(
+        db,
+        data.refresh_token,
+        request.headers.get("user-agent"),
+        request.client.host if request.client else None,
+    )
+    if result is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid or expired refresh token",
+        )
+
+    access_token, new_refresh_token = result
+    return TokenResponse(
+        access_token=access_token,
+        refresh_token=new_refresh_token,
+        expires_in=settings.access_token_expire_minutes * 60,
+    )
+
+
+@router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
+async def logout(
+    data: RefreshRequest,
+    db: AsyncSession = Depends(get_db),
+):
+    """Revoga a família de refresh tokens do token informado.
+
+    A operação é idempotente: a resposta é sempre 204, mesmo que o token
+    não exista ou já esteja revogado.
+    """
+    await revoke_family(db, data.refresh_token)

@@ -36,6 +36,8 @@ exclude = ["^\\.venv/", "^__pycache__/", "alembic/"]
 # modulo app/core/config.py, para que o CI continue verde em um virtualenv
 # recem-criado (apenas ruff e mypy instalados).
 # IAM-02 adicionou bcrypt (hash de senha), pelo mesmo motivo.
+# IAM-05 adicionou jwt (PyJWT, access token) e slowapi (rate limiting), pelo
+# mesmo motivo.
 [[tool.mypy.overrides]]
-module = ["fastapi", "fastapi.*", "uvicorn", "uvicorn.*", "pydantic", "pydantic.*", "pydantic_settings", "pydantic_settings.*", "sqlalchemy", "sqlalchemy.*", "celery", "celery.*", "bcrypt", "bcrypt.*"]
+module = ["fastapi", "fastapi.*", "uvicorn", "uvicorn.*", "pydantic", "pydantic.*", "pydantic_settings", "pydantic_settings.*", "sqlalchemy", "sqlalchemy.*", "celery", "celery.*", "bcrypt", "bcrypt.*", "jwt", "jwt.*", "slowapi", "slowapi.*"]
 ignore_missing_imports = true

@@ -36,9 +36,12 @@ class Settings(BaseSettings):
     # --- Segurança (valores de runtime; sem consumer ainda nesta fase) ---
     secret_key: str = Field(min_length=32)
     jwt_algorithm: str = "HS256"
+    jwt_issuer: str = "sentinel-qa"
+    jwt_audience: str = "sentinel-qa-api"
     bcrypt_rounds: int = 12
     access_token_expire_minutes: int = 15
     refresh_token_expire_days: int = 7
+    rate_limit_login: str = "100/minute"
     api_internal_key: str = ""
 
     # --- Aplicação ---

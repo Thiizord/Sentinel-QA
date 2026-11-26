@@ -1,4 +1,6 @@
 from fastapi import FastAPI
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
 
 from app.api.v1.auth import router as auth_router
 
@@ -6,8 +8,14 @@ from app.api.v1.auth import router as auth_router
 # validacao de configuracao (secret_key, jwt_algorithm, bcrypt_rounds) e
 # interrompendo a inicializacao em caso de configuracao invalida.
 from app.core import config  # noqa: F401
+from app.core.rate_limit import limiter
 
 app = FastAPI(title="Sentinel QA Backend")
+
+# Rate limiting (IAM-05). O limiter vive em app.core.rate_limit para evitar
+# import circular entre app.main e o router de auth.
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 app.include_router(auth_router)
 
