@@ -44,6 +44,7 @@ class Settings(BaseSettings):
     # --- Aplicação ---
     app_env: str = "development"
     cors_origins: str = ""
+    auth_allow_registration: bool = False
 
     # --- Bootstrap do primeiro admin (usadas apenas pelo script bootstrap_admin) ---
     admin_email: str = ""
