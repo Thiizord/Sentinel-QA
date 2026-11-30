@@ -11,9 +11,11 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.deps import get_current_user
 from app.core.config import settings
 from app.core.database import get_db
 from app.core.rate_limit import limiter
+from app.models.user import User
 from app.schemas.auth import (
     LoginRequest,
     RefreshRequest,
@@ -148,3 +150,13 @@ async def logout(
     não exista ou já esteja revogado.
     """
     await revoke_family(db, data.refresh_token)
+
+
+@router.get("/me", response_model=UserResponse)
+async def read_me(current_user: User = Depends(get_current_user)):
+    """Devolve o usuário autenticado.
+
+    É a primeira rota protegida da API: exige um access token Bearer válido
+    e não expõe password_hash nem token_version.
+    """
+    return current_user

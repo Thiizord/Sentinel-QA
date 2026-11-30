@@ -1,8 +1,9 @@
 """Emissão e validação de access tokens JWT (HS256).
 
 O access token é stateless: carrega a identidade (sub), o papel global
-(role), o tipo do token (type), um identificador único (jti), os instantes
-de emissão (iat) e expiração (exp), o emissor (iss) e a audiência (aud).
+(role), o tipo do token (type), a versão do token (tv), um identificador
+único (jti), os instantes de emissão (iat) e expiração (exp), o emissor
+(iss) e a audiência (aud).
 
 A validação é estrita: a lista de algoritmos aceitos é fixada em [HS256],
 o que rejeita tokens com `alg=none` e também ataques de confusão de
@@ -25,12 +26,16 @@ from app.core.config import settings
 ALGORITHM = "HS256"
 
 
-def create_access_token(user_id: str | uuid.UUID, role: str) -> str:
+def create_access_token(user_id: str | uuid.UUID, role: str, token_version: int) -> str:
     """Cria um access token JWT para o usuário informado.
 
     Args:
         user_id: identificador do usuário (UUID ou sua representação textual).
         role: papel global do usuário (admin, manager ou viewer).
+        token_version: versão do token do usuário. O valor é copiado para a
+            claim "tv" e comparado com o banco por get_current_user, o que
+            permite revogar em massa os tokens emitidos (logout global, troca
+            de senha, desativação da conta).
 
     Returns:
         Token JWT assinado com HS256.
@@ -40,6 +45,7 @@ def create_access_token(user_id: str | uuid.UUID, role: str) -> str:
         "sub": str(user_id),
         "role": role,
         "type": "access",
+        "tv": token_version,
         "jti": str(uuid.uuid4()),
         "iat": int(now.timestamp()),
         "exp": int(

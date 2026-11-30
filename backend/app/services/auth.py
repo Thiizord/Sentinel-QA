@@ -104,7 +104,7 @@ async def issue_tokens(
     Returns:
         Tupla (access_token, raw_refresh_token).
     """
-    access_token = create_access_token(user.id, user.role)
+    access_token = create_access_token(user.id, user.role, user.token_version)
 
     raw_refresh = generate_refresh_token()
     token_hash = hash_refresh_token(raw_refresh)
@@ -200,7 +200,7 @@ async def rotate_refresh_token(
     row.last_used_at = now
     await db.commit()
 
-    new_access = create_access_token(user.id, user.role)
+    new_access = create_access_token(user.id, user.role, user.token_version)
     return new_access, new_raw
 
 
