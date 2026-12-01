@@ -1,17 +1,20 @@
-"""Dependencies reutilizáveis de autenticação.
+"""Dependencies reutilizáveis de autenticação e de autorização.
 
-Esta tarefa implementa apenas `get_current_user`: extrai o access token do
-header `Authorization: Bearer <token>`, valida a assinatura e as claims, e
-devolve o usuário correspondente.
+`get_current_user` extrai o access token do header `Authorization: Bearer
+<token>`, valida a assinatura e as claims, e devolve o usuário correspondente.
 
-A função é a base de todas as rotas de domínio protegidas (IAM-07 em diante).
-Regras de papel e de acesso a projetos (RBAC, require_project_access)
-pertencem às IAM-07 e IAM-08 e não são implementadas aqui.
+`require_roles` e `require_permission` são factories de dependency que
+aplicam o RBAC global sobre o usuário já autenticado: devolvem 403 quando o
+papel não tem o direito exigido.
+
+Regras de acesso a projetos (require_project_access) pertencem à IAM-08 e não
+são implementadas aqui.
 
 Nenhum token, claim ou hash é registrado em log.
 """
 
 import uuid
+from collections.abc import Callable, Coroutine
 
 import jwt
 from fastapi import Depends, HTTPException, status
@@ -21,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import get_db
 from app.core.security.jwt import decode_access_token
+from app.core.security.permissions import has_permission
 from app.models.user import User
 
 # auto_error=False: as respostas de falha são 401 (com WWW-Authenticate),
@@ -95,3 +99,56 @@ async def get_current_user(
         raise _unauthorized("Token has been revoked")
 
     return user
+
+
+def require_roles(
+    *roles: str,
+) -> Callable[..., Coroutine[None, None, User]]:
+    """Cria uma dependency que exige um dos papéis informados.
+
+    A autenticação é feita por get_current_user: usuário não autenticado
+    recebe 401 e usuário autenticado sem o papel exigido recebe 403.
+
+    Args:
+        *roles: papéis globais aceitos (admin, manager, viewer).
+
+    Returns:
+        Dependency que devolve o User autenticado.
+    """
+
+    async def checker(current_user: User = Depends(get_current_user)) -> User:
+        if current_user.role not in roles:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Insufficient role",
+            )
+        return current_user
+
+    return checker
+
+
+def require_permission(
+    permission: str,
+) -> Callable[..., Coroutine[None, None, User]]:
+    """Cria uma dependency que exige uma permissão global.
+
+    A autenticação é feita por get_current_user: usuário não autenticado
+    recebe 401 e usuário autenticado sem a permissão recebe 403.
+
+    Args:
+        permission: identificador da permissão, conforme o catálogo em
+            app.core.security.permissions.
+
+    Returns:
+        Dependency que devolve o User autenticado.
+    """
+
+    async def checker(current_user: User = Depends(get_current_user)) -> User:
+        if not has_permission(current_user.role, permission):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Insufficient permissions",
+            )
+        return current_user
+
+    return checker
