@@ -19,7 +19,7 @@ import uuid
 from collections.abc import Callable, Coroutine
 
 import jwt
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -30,6 +30,7 @@ from app.core.security.permissions import has_permission
 from app.models.membership import ProjectMember
 from app.models.project import Project
 from app.models.user import User
+from app.services.audit import log_event
 
 # auto_error=False: as respostas de falha são 401 (com WWW-Authenticate),
 # nunca 403. A validação do token é feita explicitamente abaixo.
@@ -147,8 +148,22 @@ def require_permission(
         Dependency que devolve o User autenticado.
     """
 
-    async def checker(current_user: User = Depends(get_current_user)) -> User:
+    async def checker(
+        request: Request,
+        current_user: User = Depends(get_current_user),
+    ) -> User:
         if not has_permission(current_user.role, permission):
+            await log_event(
+                "access.denied",
+                "denied",
+                actor_user=current_user,
+                ip_address=request.client.host if request.client else None,
+                user_agent=request.headers.get("user-agent"),
+                detail={
+                    "required_permission": permission,
+                    "path": request.url.path,
+                },
+            )
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Insufficient permissions",
@@ -201,6 +216,7 @@ def require_project_access() -> Callable[..., Coroutine[None, None, User]]:
     """
 
     async def checker(
+        request: Request,
         project_id: uuid.UUID,
         current_user: User = Depends(get_current_user),
         db: AsyncSession = Depends(get_db),
@@ -211,8 +227,36 @@ def require_project_access() -> Callable[..., Coroutine[None, None, User]]:
         if project is None:
             raise HTTPException(status_code=404, detail="Project not found")
 
+        # Admin global tem bypass: o acesso é registrado para auditoria.
+        if current_user.role == "admin":
+            await log_event(
+                "access.bypass",
+                "allowed",
+                actor_user=current_user,
+                project_id=project_id,
+                ip_address=request.client.host if request.client else None,
+                user_agent=request.headers.get("user-agent"),
+                detail={
+                    "reason": "admin_bypass",
+                    "path": request.url.path,
+                },
+            )
+            return current_user
+
         # Verificar acesso
         if not await has_project_access(current_user, project_id, db):
+            await log_event(
+                "access.denied",
+                "denied",
+                actor_user=current_user,
+                project_id=project_id,
+                ip_address=request.client.host if request.client else None,
+                user_agent=request.headers.get("user-agent"),
+                detail={
+                    "reason": "not_member",
+                    "path": request.url.path,
+                },
+            )
             raise HTTPException(status_code=404, detail="Project not found")
 
         return current_user

@@ -23,6 +23,7 @@ from app.core.security.tokens import generate_refresh_token, hash_refresh_token
 from app.models.session import RefreshToken
 from app.models.user import User
 from app.schemas.auth import RegisterRequest
+from app.services.audit import log_event
 
 # Hash bcrypt de uma senha desconhecida, usado exclusivamente para igualar o
 # tempo de resposta quando o email informado não existe. O custo é o mesmo do
@@ -170,6 +171,12 @@ async def rotate_refresh_token(
             .values(revoked_at=now)
         )
         await db.commit()
+        await log_event(
+            "auth.token.reuse_detected",
+            "denied",
+            actor_user_id=row.user_id,
+            detail={"family_id": str(row.family_id)},
+        )
         return None
 
     if row.expires_at < now:

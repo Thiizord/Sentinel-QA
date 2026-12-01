@@ -23,6 +23,7 @@ from app.schemas.auth import (
     TokenResponse,
 )
 from app.schemas.user import UserResponse
+from app.services.audit import log_event
 from app.services.auth import (
     authenticate_user,
     issue_tokens,
@@ -84,12 +85,27 @@ async def login(
     """
     user = await authenticate_user(db, data.email, data.password)
     if user is None:
+        await log_event(
+            "auth.login.failed",
+            "denied",
+            ip_address=request.client.host if request.client else None,
+            user_agent=request.headers.get("user-agent"),
+            detail={"email": data.email},
+        )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid credentials",
         )
 
     if not user.is_active:
+        await log_event(
+            "auth.login.failed",
+            "denied",
+            actor_user=user,
+            ip_address=request.client.host if request.client else None,
+            user_agent=request.headers.get("user-agent"),
+            detail={"reason": "inactive"},
+        )
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Account disabled",
@@ -100,6 +116,13 @@ async def login(
         user,
         request.headers.get("user-agent"),
         request.client.host if request.client else None,
+    )
+    await log_event(
+        "auth.login.success",
+        "allowed",
+        actor_user=user,
+        ip_address=request.client.host if request.client else None,
+        user_agent=request.headers.get("user-agent"),
     )
     return TokenResponse(
         access_token=access_token,
@@ -141,6 +164,7 @@ async def refresh(
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
 async def logout(
+    request: Request,
     data: RefreshRequest,
     db: AsyncSession = Depends(get_db),
 ):
@@ -150,6 +174,12 @@ async def logout(
     não exista ou já esteja revogado.
     """
     await revoke_family(db, data.refresh_token)
+    await log_event(
+        "auth.logout",
+        "allowed",
+        ip_address=request.client.host if request.client else None,
+        user_agent=request.headers.get("user-agent"),
+    )
 
 
 @router.get("/me", response_model=UserResponse)
