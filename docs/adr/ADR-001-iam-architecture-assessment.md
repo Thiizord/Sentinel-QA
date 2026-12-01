@@ -67,6 +67,10 @@ Tabela append-only para registrar quem executou o quê. Conforme D-2, antecipada
 
 Detalhadas no ADR-002 (status: aceito).
 
+## Notas técnicas emergidas na execução (2026-12-01)
+
+- **Hash dummy (bcrypt):** o literal proposto na spec original era inválido (bcrypt rejeita salt malformado). A implementação usa `gensalt`+`hashpw` no import, com custo real de produção (`BCRYPT_ROUNDS=12`). O status do ADR-001 permanece "aceito — validado por Nemotron".
+
 ## Referências
 
 - `ARCHITECTURE.md` — DEC-12 (JWT stateless), stack tecnológica.

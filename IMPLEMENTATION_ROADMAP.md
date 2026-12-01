@@ -46,10 +46,28 @@ Este documento define as fases de desenvolvimento, dependências e prioridades. 
 **Dependências:** Fase 1.
 **Detalhamento da decomposição IAM-00 a IAM-12 e FE-01 a FE-03:** ver ADR-002 (tabela de rastreabilidade).
 
+**Status das subtarefas IAM (Fase 2):**
+
+| Subtarefa | Status | Commit (sentinel-minimax) |
+|---|---|---|
+| IAM-00 — Persistência (SQLAlchemy + Alembic) | concluído | `dd213bb` |
+| IAM-01 — Modelos `users` + `refresh_tokens` | concluído | `9b99b9d` |
+| IAM-02 — Hash de senha com bcrypt | concluído | `83a40d1` |
+| IAM-03 — Bootstrap do primeiro admin | concluído | `075827a` |
+| IAM-04 — `POST /auth/register` | concluído | `c027632` |
+| IAM-05 — Login, JWT access/refresh com rotação + rate limit | concluído | `6a3fe96` |
+| IAM-06 — `get_current_user`, claim `tv`, `GET /auth/me` | concluído | `0610c81` |
+| IAM-07 — RBAC global (`require_roles`, `require_permission`), `GET /users` | concluído | `4622e79` |
+| IAM-08 — `require_project_access` | pendente | — (depende do esqueleto de TASK-011 antecipado) |
+| IAM-09 | absorvido pelo IAM-05 | — |
+| FE-01 | pendente (Fase 2) | — |
+| FE-02 | pendente (Fase 2) | — |
+| FE-03 | pendente (Fase 2) | — |
+
 ### Fase 3 — Projetos e Suítes
 **Objetivo:** Gerenciar projetos, suítes de teste e casos de teste.
 **Tarefas:**
-- Modelos `projects`, `project_members`, `test_suites`, `test_cases` via SQLAlchemy.
+- Modelos `projects`, `project_members`, `test_suites`, `test_cases` via SQLAlchemy. Nota: o esqueleto de TASK-011 (`projects` + `project_members` + migração + seed) é antecipado para a Fase 2 como pré-requisito do IAM-08; a lógica de negócio completa de TASK-011 permanece na Fase 3.
 - CRUD completo via API REST (FastAPI).
 - Validação de URL de alvo (pré-controle SSRF) com Pydantic.
 - Campo `destructive` em `test_suites`.

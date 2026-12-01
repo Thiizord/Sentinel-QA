@@ -56,7 +56,7 @@ Log de auditoria append-only (quem executou o quê). Proposto, Fase 2, ainda nã
 | created_at | TIMESTAMP | NOT NULL DEFAULT now() | Data/hora da ação |
 
 ### Tabela: projects
-Projetos de teste, cada um vinculado a uma aplicação web alvo.
+Projetos de teste, cada um vinculado a uma aplicação web alvo. Proposto para o esqueleto de TASK-011 (Fase 2, antecipação parcial).
 
 | Coluna | Tipo | Nulo | Descrição |
 |---|---|---|---|
@@ -70,7 +70,7 @@ Projetos de teste, cada um vinculado a uma aplicação web alvo.
 | deleted_at | TIMESTAMP | NULL | Soft delete |
 
 ### Tabela: project_members
-Vincula usuários a projetos com papéis específicos no projeto.
+Vincula usuários a projetos com papéis específicos no projeto. Proposto para o esqueleto de TASK-011 (Fase 2, antecipação parcial).
 
 | Coluna | Tipo | Nulo | Descrição |
 |---|---|---|---|

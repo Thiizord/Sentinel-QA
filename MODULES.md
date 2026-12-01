@@ -15,13 +15,15 @@ Este documento define os módulos do Sentinel QA, suas responsabilidades, limite
 - Não armazena credenciais de aplicações alvo (apenas credenciais de usuários da plataforma).
 - Não executa motores de teste.
 
-**Interfaces (FastAPI):**
-- `POST /auth/register`
-- `POST /auth/login`
-- `POST /auth/refresh`
-- `POST /auth/logout`
-- `GET /users/me`
-- `GET /users`, `POST /users`, `PUT /users/:id`, `DELETE /users/:id` (admin)
+**Arquivos implementados (IAM):**
+- `backend/app/api/v1/auth.py` (`POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `GET /users/me`)
+- `backend/app/api/v1/users.py` (`GET /users` — admin apenas)
+- `backend/app/api/deps.py` (`get_current_user`, `require_roles`, `require_permission`)
+- `backend/app/core/security/permissions.py` (catálogo RBAC global)
+- `backend/app/core/security/jwt.py`, `backend/app/core/security/tokens.py`, `backend/app/core/security/password.py`
+- `backend/app/services/auth.py`
+
+**Nota (pendente — IAM-08):** `require_project_access` será implementado em `api/deps.py` no IAM-08, sobre o esqueleto de TASK-011.
 
 ## 2. Módulo de Projetos
 

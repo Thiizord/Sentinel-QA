@@ -107,23 +107,36 @@ Enquanto IAM-08 (escopo por projeto) não existir, todas as rotas de projeto/su�
 
 ## Tabela de rastreabilidade — Fase 2 (IAM)
 
-Mapeamento entre TASK oficiais (TASK-005 a TASK-010) e subtarefas IAM-00 a IAM-12 + FE-01 a FE-03.
+Mapeamento entre TASK oficiais (`TASKS.md`, TASK-005 a TASK-010) e subtarefas IAM (conforme `ADR-001`), com status real da execução.
 
-| TASK oficial | Subtarefa | Objetivo | Arquivos previstos | Dependências |
-|---|---|---|---|---|
-| TASK-005 | IAM-00 | Fundação de persistência e configuração (SQLAlchemy async + asyncpg + Alembic + Pydantic-Settings) | `backend/app/core/config.py`, `backend/app/core/database.py`, `backend/app/models/base.py`, `backend/alembic/...`, `backend/pyproject.toml` | Fase 1 |
-| TASK-005 | IAM-01 | Modelo de usuários e sessões (`users` + `refresh_tokens`) | `backend/app/models/user.py`, `backend/app/models/session.py`, `backend/app/models/__init__.py`, `backend/alembic/versions/0002_users_and_refresh_tokens.py` | IAM-00 |
-| TASK-006 | IAM-02 | Hash de senha com bcrypt (fator ≥ 12) | `backend/app/core/security/password.py` | IAM-01 |
-| TASK-006 | IAM-03 | Bootstrap do primeiro admin (seed/CLI) | `backend/app/core/bootstrap.py` (ou script de seed) | IAM-01, D-1 |
-| TASK-007 | IAM-04 | Emissão de access + refresh tokens no login | `backend/app/core/security/tokens.py` | IAM-01, IAM-02 |
-| TASK-007 | IAM-05 | Rate limiting em `/auth/login` | `backend/app/middleware/rate_limit.py` | D-3, nova dependência |
-| TASK-008 | IAM-06 | Middleware/Dependency de autenticação (JWT + `token_version`) | `backend/app/core/security/auth.py` | IAM-01, IAM-04 |
-| TASK-009 | IAM-07 | RBAC global (admin/manager/viewer) | `backend/app/core/security/rbac.py` | IAM-06 |
-| TASK-010 | IAM-08 | Escopo por projeto (`project_members.role`) | `backend/app/core/security/project_access.py` | TASK-011, IAM-07, D-4 |
-| (nova) | IAM-09 | Rotação e revogação de refresh tokens | `backend/app/core/security/refresh.py` | IAM-01, IAM-04 |
-| (nova) | IAM-10 | Logout e revogação de sessão | `backend/app/api/auth.py` (endpoint `/auth/logout`) | IAM-01, IAM-09 |
-| (nova) | IAM-11 | Tabela `audit_log` + service | `backend/app/models/audit.py`, `backend/app/services/audit.py` | D-2, V-09 |
-| (nova) | IAM-12 | CSRF para refresh via cookie | `backend/app/middleware/csrf.py` | V-06 |
-| (nova) | FE-01 | Scaffold do frontend React + TypeScript + Vite + Tailwind | `frontend/` (SPA completa) | Fase 6 |
-| (nova) | FE-02 | Telas de login, cadastro e perfil | `frontend/src/pages/auth/...` | FE-01 |
-| (nova) | FE-03 | Dashboard de projetos e execuções | `frontend/src/pages/projects/...`, `frontend/src/pages/executions/...` | FE-01, Fases 3-5 |
+| TASK oficial | Subtarefa IAM | Descrição | Status real | Commit (sentinel-minimax) | Desvio / nota |
+|---|---|---|---|---|---|
+| — | IAM-00 | Persistência (SQLAlchemy async + asyncpg + Alembic + Pydantic-Settings) | feito | `dd213bb` | Tarefa técnica sem TASK oficial |
+| TASK-005 | IAM-01 | Modelo de usuários e sessões (`users` + `refresh_tokens`) | feito | `9b99b9d` | — |
+| TASK-010 | IAM-02 | Senha armazenada como hash bcrypt (nunca texto plano) | feito | `83a40d1` | Hash dummy gerado via `gensalt`+`hashpw` no import (literal da spec inválido) |
+| — | IAM-03 | Bootstrap do primeiro admin (seed/CLI) | feito | `075827a` | Tarefa nova (★), sem TASK oficial |
+| TASK-006 | IAM-04 | Endpoint `POST /auth/register` (cadastra usuário e retorna JWT) | feito | `c027632` | — |
+| TASK-007 | IAM-05 | Endpoint `POST /auth/login` (JWT access + refresh com rotação, rate limiting) | feito | `6a3fe96` | Executada como tarefa única (não dividida) |
+| TASK-008 | IAM-06 | Dependency `get_current_user` + claim `tv` + `GET /auth/me` | feito | `0610c81` | `GET /auth/me` adicionado (não previsto no ADR-002); validação `tv` antes do DB para evitar 500 com `sub` não-UUID |
+| TASK-009 | IAM-07 | RBAC global (`require_roles`, `require_permission`) + `GET /users` (admin) | feito | `4622e79` | `GET /users` adicionado (antecipa parte do IAM-11) |
+| TASK-011 (Fase 3) | IAM-08 | `require_project_access` (escopo por projeto) | pendente | — | Depende do esqueleto de TASK-011 (opção (d) híbrida) |
+| — | IAM-10 | Auditoria de eventos | pendente | — | — |
+| — | IAM-11 | `GET /users/me` + CRUD de usuários | parcial | `4622e79` (só `GET /users`) | `/users/me` + `POST/PUT/DELETE /users` pendentes (IAM-11) |
+| — | IAM-12 | CORS + security headers | pendente | — | — |
+| FE-01 | — | Scaffold do frontend React + TypeScript + Vite + Tailwind | pendente | — | Fase 6 |
+| FE-02 | — | Telas de login, cadastro e perfil; migração do refresh token para cookie `httpOnly` | pendente | — | Transporte do refresh token hoje via body |
+| FE-03 | — | Dashboard de projetos e execuções | pendente | — | Fase 6 |
+
+### Notas técnicas emergidas na execução (2026-12-01)
+
+- **Hash dummy (bcrypt):** o literal proposto na spec original era inválido (bcrypt rejeita salt malformado). A implementação usa `gensalt`+`hashpw` no import, com custo real de produção (`BCRYPT_ROUNDS=12`). Ver `ADR-001`.
+- **Ordem de validação do `get_current_user`:** a checagem de `tv` ocorre antes da consulta ao banco para evitar HTTP 500 com `sub` não-UUID.
+- **Transporte do refresh token:** no MVP sem frontend React, o refresh token viaja no body das requisições `/auth/login`, `/auth/refresh` e `/auth/logout`. A migração para cookie `httpOnly` fica em FE-02.
+
+### IAM-09 (removido dos pendentes)
+
+IAM-09 (rotação e revogação de refresh tokens, logout e detecção de reuso) foi absorvido pelo IAM-05 por decisão do usuário em 2026-11-25. Não é mais uma subtarefa pendente.
+
+### Ordem IAM-08 vs TASK-011
+
+Opção (d) híbrida aprovada em 2026-12-01: esqueleto mínimo de TASK-011 (`projects` + `project_members` + migração + seed) será antecipado para a Fase 2 como pré-requisito do IAM-08. IAM-08 (`require_project_access`) será então implementado sobre dados reais. A lógica de negócio completa de TASK-011 permanece na Fase 3.

@@ -12,13 +12,23 @@ O backend é implementado em Python + FastAPI. Todos os controles de segurança 
 - Autenticação via JWT (access token stateless de curta duração, ex: 15 min) e refresh token obrigatório com rotação e revogação em banco (modelo híbrido). Ver ADR-001 e ADR-002.
 - Senhas armazenadas com bcrypt (fator de custo ≥ 12).
 - RBAC com três papéis: `admin`, `manager`, `viewer`.
+- O access token inclui a claim `tv` (`token_version`): `get_current_user` rejeita tokens cujo `tv` não coincida com `users.token_version`, permitindo revogação em massa (logout global, troca de senha, desativação).
 - Endpoints protegidos por middleware de autenticação e autorização (FastAPI Dependencies).
 - Senha nunca retornada em respostas da API.
 
 ### 1.2 Proteção contra ataques comuns
+- **RBAC global implementado (IAM-07):** `admin` detém 9 permissões globais (`user:read`, `user:create`, `user:update`, `user:delete`, `user:change_role`, `user:deactivate`, `user:reset_password`, `audit:read`, `project:read_all`); `manager` e `viewer` não possuem permissões globais (apenas por projeto, via `require_project_access` no IAM-08).
 - **CORS:** Configuração restritiva via `CORSMiddleware` do FastAPI, apenas origens confiáveis (ex: `http://localhost:5173` em desenvolvimento, domínio de produção configurado via variável de ambiente).
 - **Rate limiting:** Limite de requisições por IP e por usuário (ex: 100 req/min para autenticação, 1000 req/min para API geral), via middleware ou biblioteca compatível com FastAPI (ex: `slowapi`). Aplicado em `/auth/login` já na Fase 2 (ver ADR-002, decisão D-3).
 - **CSRF para refresh token via cookie:** Se o refresh token for enviado em cookie `httpOnly`/`SameSite`, o endpoint de refresh deve ser protegido contra CSRF (ex: header customizado `X-Refresh-Token` ou padrão de token duplo). Ver ADR-002, decisão IAM-12.
+
+#### Require_project_access (pendente — IAM-08)
+
+O controle de acesso por projeto será implementado no IAM-08, sobre o esqueleto de TASK-011 antecipado. Até lá, as rotas de projeto/suíte/caso/execução devem ser protegidas por `require_permission` global ou restritas a admin (mitigação IDOR temporária do ADR-002 D-B).
+
+#### Transporte do refresh token
+
+No MVP sem frontend React, o refresh token viaja no body das requisições `/auth/login`, `/auth/refresh` e `/auth/logout`. A migração para cookie `httpOnly` + CSRF protection fica em FE-02.
 - **API_INTERNAL_KEY:** Variável de ambiente usada para autenticação entre serviços internos do backend (ex: worker Celery comunicando-se com a API) quando não houver contexto de usuário. Nunca exposta ao frontend nem ao cliente final.
 - **Helmet equivalente:** Headers de segurança via middleware (Content-Security-Policy, X-Frame-Options, X-Content-Type-Options, Strict-Transport-Security).
 - **Validação de entrada:** Todos os dados de entrada validados com schemas Pydantic. URLs de alvo devem ser HTTP/HTTPS válidos e não apontar para endereços internos (veja SSRF abaixo).
