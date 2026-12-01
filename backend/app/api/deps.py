@@ -7,8 +7,10 @@
 aplicam o RBAC global sobre o usuário já autenticado: devolvem 403 quando o
 papel não tem o direito exigido.
 
-Regras de acesso a projetos (require_project_access) pertencem à IAM-08 e não
-são implementadas aqui.
+`require_project_access` aplica o RBAC por projeto: o admin global tem
+acesso a qualquer projeto, enquanto manager e viewer só acessam os projetos
+onde são membros. Projeto inexistente ou sem acesso resulta em 404 (e não
+403), para não revelar a existência de um recurso a quem não tem acesso.
 
 Nenhum token, claim ou hash é registrado em log.
 """
@@ -25,6 +27,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.database import get_db
 from app.core.security.jwt import decode_access_token
 from app.core.security.permissions import has_permission
+from app.models.membership import ProjectMember
+from app.models.project import Project
 from app.models.user import User
 
 # auto_error=False: as respostas de falha são 401 (com WWW-Authenticate),
@@ -149,6 +153,68 @@ def require_permission(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Insufficient permissions",
             )
+        return current_user
+
+    return checker
+
+
+async def has_project_access(
+    user: User,
+    project_id: uuid.UUID,
+    db: AsyncSession,
+) -> bool:
+    """Indica se o usuário pode acessar o projeto informado.
+
+    - admin global: True (bypass em qualquer projeto).
+    - manager/viewer: True apenas se existe associação em `project_members`.
+    - demais papéis: False.
+
+    Args:
+        user: usuário autenticado.
+        project_id: identificador do projeto.
+        db: sessão assíncrona do banco.
+
+    Returns:
+        True quando o usuário tem acesso ao projeto.
+    """
+    if user.role == "admin":
+        return True
+
+    result = await db.execute(
+        select(ProjectMember).where(
+            ProjectMember.project_id == project_id,
+            ProjectMember.user_id == user.id,
+        )
+    )
+    return result.scalar_one_or_none() is not None
+
+
+def require_project_access() -> Callable[..., Coroutine[None, None, User]]:
+    """Cria uma dependency que exige acesso ao projeto do path param.
+
+    O path param deve ser `project_id`. Projeto inexistente ou sem acesso
+    resultam em 404 — e não 403 — para não revelar a existência de um
+    recurso a quem não tem acesso (ADR-002, requisito D-B).
+
+    Returns:
+        Dependency que devolve o User autenticado.
+    """
+
+    async def checker(
+        project_id: uuid.UUID,
+        current_user: User = Depends(get_current_user),
+        db: AsyncSession = Depends(get_db),
+    ) -> User:
+        # Verificar se o projeto existe
+        result = await db.execute(select(Project).where(Project.id == project_id))
+        project = result.scalar_one_or_none()
+        if project is None:
+            raise HTTPException(status_code=404, detail="Project not found")
+
+        # Verificar acesso
+        if not await has_project_access(current_user, project_id, db):
+            raise HTTPException(status_code=404, detail="Project not found")
+
         return current_user
 
     return checker
