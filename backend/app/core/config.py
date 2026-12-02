@@ -60,6 +60,20 @@ class Settings(BaseSettings):
     evidence_storage_path: str = "./evidence"
     evidence_retention_days: int = 30
 
+    @property
+    def cors_origins_list(self) -> list[str]:
+        """Origens CORS configuradas, como lista.
+
+        CORS_ORIGINS é uma string separada por vírgulas. Uma string vazia
+        resulta em lista vazia, e nesse caso o middleware de CORS não é
+        adicionado à aplicação — o padrão seguro é bloquear cross-origin.
+        """
+        if not self.cors_origins or self.cors_origins.strip() == "":
+            return []
+        return [
+            origin.strip() for origin in self.cors_origins.split(",") if origin.strip()
+        ]
+
     @field_validator("jwt_algorithm")
     @classmethod
     def validate_jwt_algorithm(cls, value: str) -> str:
@@ -80,11 +94,12 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_production_secret_key(self) -> Self:
-        """Valida segredos e parâmetros de bootstrap.
+        """Valida segredos, parâmetros de bootstrap e origens CORS.
 
-        Recusa segredos de desenvolvimento quando APP_ENV=production e valida
+        Recusa segredos de desenvolvimento quando APP_ENV=production, valida
         o par ADMIN_EMAIL/ADMIN_PASSWORD usado pelo script de bootstrap do
-        primeiro admin.
+        primeiro admin e recusa a origem CORS curinga "*", que é insegura
+        quando combinada com allow_credentials=True.
         """
         if self.app_env == "production":
             if self.secret_key in DEV_SECRET_KEY_PLACEHOLDERS:
@@ -93,6 +108,14 @@ class Settings(BaseSettings):
                     "usado com APP_ENV=production. Gere uma chave aleatória de alta "
                     "entropia."
                 )
+
+        # A origem curinga "*" não pode ser usada junto de credenciais: o
+        # navegador rejeita a combinação e, se fosse relaxada, permitiria que
+        # qualquer site emissse requisições autenticadas em nome do usuário.
+        if "*" in self.cors_origins_list:
+            raise ValueError(
+                "CORS_ORIGINS cannot contain '*' when allow_credentials=True"
+            )
 
         has_email = bool(self.admin_email)
         has_password = bool(self.admin_password)
