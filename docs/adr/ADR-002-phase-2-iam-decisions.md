@@ -119,10 +119,16 @@ Mapeamento entre TASK oficiais (`TASKS.md`, TASK-005 a TASK-010) e subtarefas IA
 | TASK-007 | IAM-05 | Endpoint `POST /auth/login` (JWT access + refresh com rotação, rate limiting) | feito | `6a3fe96` | Executada como tarefa única (não dividida) |
 | TASK-008 | IAM-06 | Dependency `get_current_user` + claim `tv` + `GET /auth/me` | feito | `0610c81` | `GET /auth/me` adicionado (não previsto no ADR-002); validação `tv` antes do DB para evitar 500 com `sub` não-UUID |
 | TASK-009 | IAM-07 | RBAC global (`require_roles`, `require_permission`) + `GET /users` (admin) | feito | `4622e79` | `GET /users` adicionado (antecipa parte do IAM-11) |
-| TASK-011 (Fase 3) | IAM-08 | `require_project_access` (escopo por projeto) | pendente | — | Depende do esqueleto de TASK-011 (opção (d) híbrida) |
-| — | IAM-10 | Auditoria de eventos | pendente | — | — |
-| — | IAM-11 | `GET /users/me` + CRUD de usuários | parcial | `4622e79` (só `GET /users`) | `/users/me` + `POST/PUT/DELETE /users` pendentes (IAM-11) |
-| — | IAM-12 | CORS + security headers | pendente | — | — |
+| TASK-011 (Fase 3) | IAM-08 | `require_project_access` (escopo por projeto) | feito | `e30b268` | Implementado sobre o esqueleto de TASK-011 (opção (d) híbrida); 404 anti-enumeração; bypass de admin auditado |
+| — | IAM-10 | Auditoria de eventos | feito | `ca14012` | Tabela append-only com triggers BEFORE UPDATE/DELETE; 6 eventos integrados; GET /admin/audit |
+| — | IAM-11 | `GET /users/me` + CRUD de usuários | feito | `4509178` | Soft delete (is_active=false + token_version++); auditoria de 4 eventos; último admin protegido |
+| — | IAM-12 | CORS + security headers | feito | `47aa134` | 5 headers em todas as respostas; HSTS condicional; CORS com validação de "*" no startup |
+
+### Notas técnicas adicionais emergidas na execução (2026-12-02)
+
+- **Middleware de segurança (IAM-12):** SecurityHeadersMiddleware é o middleware mais externo (adicionado por último no main.py), garantindo que os 5 headers apareçam inclusive em respostas de preflight CORS e erros 4xx/5xx.
+- **Soft delete de usuário (IAM-11):** DELETE /users/{id} marca is_active=False e incrementa token_version, invalidando access tokens em massa. Coerente com ON DELETE RESTRICT em audit_log.actor_user_id.
+- **Anti-enumeração (IAM-08):** projeto inexistente e projeto sem acesso retornam o mesmo 404, para não revelar a existência de recursos.
 | FE-01 | — | Scaffold do frontend React + TypeScript + Vite + Tailwind | pendente | — | Fase 6 |
 | FE-02 | — | Telas de login, cadastro e perfil; migração do refresh token para cookie `httpOnly` | pendente | — | Transporte do refresh token hoje via body |
 | FE-03 | — | Dashboard de projetos e execuções | pendente | — | Fase 6 |

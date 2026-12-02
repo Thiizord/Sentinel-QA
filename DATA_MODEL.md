@@ -41,19 +41,28 @@ Armazena sessões de refresh (token opaco, hash SHA-256). Implementado em IAM-01
 | last_used_at | TIMESTAMP | NULL | Último uso do token |
 
 ### Tabela: audit_log
-Log de auditoria append-only (quem executou o quê). Proposto, Fase 2, ainda não implementado.
+Log de auditoria append-only (quem executou o quê). Implementado em IAM-10 (commit `ca14012`), com triggers PostgreSQL `BEFORE UPDATE` e `BEFORE DELETE` que bloqueiam modificação em nível de linha. TRUNCATE continua permitido (não dispara row triggers) para viabilizar cleanup de teste.
 
 | Coluna | Tipo | Nulo | Descrição |
 |---|---|---|---|
-| id | UUID | NOT NULL PK | Identificador único |
-| user_id | UUID | NULL FK → users.id | Usuário que executou a ação (nulo se sistema) |
-| action | VARCHAR(100) | NOT NULL | Tipo de ação (ex: login, logout, execução, exportação) |
-| entity_type | VARCHAR(100) | NULL | Tipo de entidade afetada (ex: user, project, suite, execution) |
-| entity_id | UUID | NULL | ID da entidade afetada |
-| details | JSONB | NULL | Detalhes adicionais da ação (estrutura livre) |
-| ip_address | VARCHAR(45) | NULL | IP de origem da ação |
+| id | BIGSERIAL | NOT NULL PK | Identificador (autoincrement) |
+| actor_user_id | UUID | NULL FK → users.id ON DELETE RESTRICT | Usuário que executou a ação (nulo se sistema/anônimo) |
+| actor_role | VARCHAR(50) | NULL | Papel do ator no momento do evento |
+| action | VARCHAR(100) | NOT NULL | Tipo de ação (ex: auth.login.success, user.deactivated) |
+| result | VARCHAR(20) | NOT NULL | Desfecho (allowed, denied, error) |
+| resource_type | VARCHAR(100) | NULL | Tipo do recurso afetado (user, project, etc.) |
+| resource_id | UUID | NULL | ID do recurso afetado |
+| project_id | UUID | NULL | ID do projeto relacionado (quando aplicável) |
+| ip_address | VARCHAR(45) | NULL | IP de origem |
 | user_agent | TEXT | NULL | User-Agent do cliente |
-| created_at | TIMESTAMP | NOT NULL DEFAULT now() | Data/hora da ação |
+| detail | JSON | NULL | Contexto do evento (sem dados sensíveis) |
+| created_at | TIMESTAMPTZ | NOT NULL DEFAULT now() | Data/hora do evento |
+
+Índices: actor_user_id, action, project_id, created_at.
+
+Triggers: `audit_log_no_update` (BEFORE UPDATE), `audit_log_no_delete` (BEFORE DELETE), ambos executando `prevent_audit_modification()` que levanta exceção PL/pgSQL.
+
+Eventos registrados no MVP: `auth.login.success`, `auth.login.failed`, `auth.logout`, `auth.token.reuse_detected`, `access.denied`, `access.bypass`, `user.created`, `user.updated`, `user.role_changed`, `user.deactivated`.
 
 ### Tabela: projects
 Projetos de teste, cada um vinculado a uma aplicação web alvo. Proposto para o esqueleto de TASK-011 (Fase 2, antecipação parcial).
@@ -63,11 +72,11 @@ Projetos de teste, cada um vinculado a uma aplicação web alvo. Proposto para o
 | id | UUID | NOT NULL PK | Identificador único |
 | name | VARCHAR(255) | NOT NULL | Nome do projeto |
 | description | TEXT | NULL | Descrição |
-| target_url | VARCHAR(2048) | NOT NULL | URL base da aplicação alvo |
+| target_url | VARCHAR(2048) | NOT NULL | URL base da aplicação alvo (proposto para Fase 3; ainda não implementado). |
 | owner_id | UUID | NOT NULL FK → users.id | Proprietário do projeto |
 | created_at | TIMESTAMP | NOT NULL DEFAULT now() | |
 | updated_at | TIMESTAMP | NOT NULL DEFAULT now() | |
-| deleted_at | TIMESTAMP | NULL | Soft delete |
+| deleted_at | TIMESTAMP | NULL | Soft delete (proposto para Fase 3; ainda não implementado). |
 
 ### Tabela: project_members
 Vincula usuários a projetos com papéis específicos no projeto. Proposto para o esqueleto de TASK-011 (Fase 2, antecipação parcial).
@@ -77,7 +86,7 @@ Vincula usuários a projetos com papéis específicos no projeto. Proposto para 
 | id | UUID | NOT NULL PK | |
 | project_id | UUID | NOT NULL FK → projects.id | |
 | user_id | UUID | NOT NULL FK → users.id | |
-| role | VARCHAR(50) | NOT NULL DEFAULT 'viewer' | Papel no projeto |
+| role | VARCHAR(20) | NOT NULL DEFAULT 'viewer' | Papel no projeto. CHECK: IN ('manager','viewer'). Admin global não é papel de projeto — usa bypass via require_project_access. |
 | created_at | TIMESTAMP | NOT NULL DEFAULT now() | |
 
 ### Tabela: test_suites
@@ -325,16 +334,30 @@ CREATE TABLE evidence (
 );
 
 CREATE TABLE audit_log (
-    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id UUID REFERENCES users(id),
+    id BIGSERIAL PRIMARY KEY,
+    actor_user_id UUID REFERENCES users(id) ON DELETE RESTRICT,
+    actor_role VARCHAR(50),
     action VARCHAR(100) NOT NULL,
-    entity_type VARCHAR(100),
-    entity_id UUID,
-    details JSONB,
+    result VARCHAR(20) NOT NULL,
+    resource_type VARCHAR(100),
+    resource_id UUID,
+    project_id UUID,
     ip_address VARCHAR(45),
     user_agent TEXT,
-    created_at TIMESTAMP NOT NULL DEFAULT now()
+    detail JSON,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+CREATE OR REPLACE FUNCTION prevent_audit_modification() RETURNS TRIGGER AS $$
+BEGIN
+    RAISE EXCEPTION 'audit_log is append-only (no UPDATE/DELETE)';
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER audit_log_no_update BEFORE UPDATE ON audit_log
+    FOR EACH ROW EXECUTE FUNCTION prevent_audit_modification();
+CREATE TRIGGER audit_log_no_delete BEFORE DELETE ON audit_log
+    FOR EACH ROW EXECUTE FUNCTION prevent_audit_modification();
 ```
 
 ---

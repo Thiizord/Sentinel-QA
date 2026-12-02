@@ -16,14 +16,19 @@ Este documento define os módulos do Sentinel QA, suas responsabilidades, limite
 - Não executa motores de teste.
 
 **Arquivos implementados (IAM):**
-- `backend/app/api/v1/auth.py` (`POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `GET /users/me`)
-- `backend/app/api/v1/users.py` (`GET /users` — admin apenas)
-- `backend/app/api/deps.py` (`get_current_user`, `require_roles`, `require_permission`)
-- `backend/app/core/security/permissions.py` (catálogo RBAC global)
+- `backend/app/api/v1/auth.py` (`POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `POST /auth/logout`, `GET /auth/me`)
+- `backend/app/api/v1/users.py` (`GET /users`, `GET /users/me`, `GET /users/{id}`, `POST /users`, `PATCH /users/{id}`, `DELETE /users/{id}`)
+- `backend/app/api/v1/projects.py` (`GET /projects`, `GET /projects/{id}`)
+- `backend/app/api/v1/admin/audit.py` (`GET /admin/audit`)
+- `backend/app/api/deps.py` (`get_current_user`, `require_roles`, `require_permission`, `require_project_access`, `has_project_access`)
+- `backend/app/core/security/permissions.py` (catálogo RBAC global: 9 permissões)
 - `backend/app/core/security/jwt.py`, `backend/app/core/security/tokens.py`, `backend/app/core/security/password.py`
-- `backend/app/services/auth.py`
+- `backend/app/core/rate_limit.py` (limiter slowapi compartilhado)
+- `backend/app/middleware/security.py` (security headers + CORS helper)
+- `backend/app/services/auth.py`, `backend/app/services/users.py`, `backend/app/services/audit.py`
+- `backend/app/models/user.py`, `backend/app/models/session.py`, `backend/app/models/project.py`, `backend/app/models/membership.py`, `backend/app/models/audit.py`
 
-**Nota (pendente — IAM-08):** `require_project_access` será implementado em `api/deps.py` no IAM-08, sobre o esqueleto de TASK-011.
+**Implementado em IAM-08 (commit `e30b268`):** `require_project_access` em `api/deps.py`, com bypass de admin (auditado via `access.bypass`) e 404 anti-enumeração para não-membros e projetos inexistentes.
 
 ## 2. Módulo de Projetos
 

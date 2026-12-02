@@ -58,11 +58,15 @@ Este documento define as fases de desenvolvimento, dependências e prioridades. 
 | IAM-05 — Login, JWT access/refresh com rotação + rate limit | concluído | `6a3fe96` |
 | IAM-06 — `get_current_user`, claim `tv`, `GET /auth/me` | concluído | `0610c81` |
 | IAM-07 — RBAC global (`require_roles`, `require_permission`), `GET /users` | concluído | `4622e79` |
-| IAM-08 — `require_project_access` | pendente | — (depende do esqueleto de TASK-011 antecipado) |
+| TASK-011 (esqueleto) — `projects` + `project_members` + migração + seed | concluído | `1b4b58e` |
+| IAM-08 — `require_project_access`, `GET /projects`, `GET /projects/{id}` | concluído | `e30b268` |
 | IAM-09 | absorvido pelo IAM-05 | — |
-| FE-01 | pendente (Fase 2) | — |
-| FE-02 | pendente (Fase 2) | — |
-| FE-03 | pendente (Fase 2) | — |
+| IAM-10 — Auditoria append-only, `GET /admin/audit` | concluído | `ca14012` |
+| IAM-11 — `GET /users/me` + CRUD de usuários (soft delete) | concluído | `4509178` |
+| IAM-12 — CORS + security headers | concluído | `47aa134` |
+| FE-01 | pendente | — |
+| FE-02 | pendente | — |
+| FE-03 | pendente | — |
 
 ### Fase 3 — Projetos e Suítes
 **Objetivo:** Gerenciar projetos, suítes de teste e casos de teste.
@@ -109,7 +113,7 @@ Este documento define as fases de desenvolvimento, dependências e prioridades. 
 **Dependências:** Fases 2, 3, 4, 5.
 
 ### Fase 7 — Segurança e Hardening
-**Objetivo:** Aplicar controles de segurança restantes antes do MVP. (Rate limiting em `/auth/login` e auditoria mínima já foram entregues na Fase 2 — ver ADR-002, decisões D-2 e D-3.)
+**Objetivo:** Aplicar controles de segurança restantes antes do MVP. (Rate limiting em `/auth/login`, auditoria mínima, CORS e security headers já foram entregues na Fase 2 — IAM-05, IAM-10 e IAM-12 — ver ADR-002, decisões D-2 e D-3.)
 **Tarefas:**
 - Validação SSRF (bloqueio de IPs privados, allowlist).
 - CORS (FastAPI).
