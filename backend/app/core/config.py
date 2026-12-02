@@ -33,7 +33,7 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    # --- Segurança (valores de runtime; sem consumer ainda nesta fase) ---
+    # --- Segurança (valores de runtime) ---
     secret_key: str = Field(min_length=32)
     jwt_algorithm: str = "HS256"
     jwt_issuer: str = "sentinel-qa"
@@ -42,7 +42,6 @@ class Settings(BaseSettings):
     access_token_expire_minutes: int = 15
     refresh_token_expire_days: int = 7
     rate_limit_login: str = "100/minute"
-    api_internal_key: str = ""
 
     # --- Aplicação ---
     app_env: str = "development"

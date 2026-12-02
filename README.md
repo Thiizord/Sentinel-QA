@@ -10,4 +10,15 @@ Os modelos Nemotron e MiniMax são utilizados **exclusivamente como ferramentas 
 
 ## Status
 
-Projeto em fase de inicialização. Nenhuma funcionalidade, código de aplicação ou estrutura de backend/frontend foi criada ainda.
+**Fase 2 (Identidade e Acesso) concluída.** O backend FastAPI implementa autenticação
+JWT com refresh rotativo, RBAC global, escopo de acesso por projeto, trilha de
+auditoria append-only, CRUD de usuários, CORS e security headers.
+
+Endpoints disponíveis: `/auth/*`, `/users`, `/users/me`, `/users/{id}`,
+`/projects`, `/projects/{id}`, `/admin/audit`, `/health`.
+
+**Fase 3 (Projetos e Suítes) a iniciar.** O frontend ainda é apenas o esqueleto
+do scaffold Vite/TypeScript, sem telas implementadas.
+
+O histórico de commits por subtarefa e as decisões de arquitetura estão
+registrados em `docs/adr/` no worktree de documentação.
