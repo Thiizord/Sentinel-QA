@@ -38,6 +38,27 @@ exclude = ["^\\.venv/", "^__pycache__/", "alembic/"]
 # IAM-02 adicionou bcrypt (hash de senha), pelo mesmo motivo.
 # IAM-05 adicionou jwt (PyJWT, access token) e slowapi (rate limiting), pelo
 # mesmo motivo.
+# A Fase 0d adiciona pytest, pytest-asyncio e httpx, pelo mesmo motivo.
 [[tool.mypy.overrides]]
-module = ["fastapi", "fastapi.*", "uvicorn", "uvicorn.*", "pydantic", "pydantic.*", "pydantic_settings", "pydantic_settings.*", "sqlalchemy", "sqlalchemy.*", "celery", "celery.*", "bcrypt", "bcrypt.*", "jwt", "jwt.*", "slowapi", "slowapi.*"]
+module = ["fastapi", "fastapi.*", "uvicorn", "uvicorn.*", "pydantic", "pydantic.*", "pydantic_settings", "pydantic_settings.*", "sqlalchemy", "sqlalchemy.*", "celery", "celery.*", "bcrypt", "bcrypt.*", "jwt", "jwt.*", "slowapi", "slowapi.*", "pytest", "pytest.*", "httpx", "httpx.*"]
 ignore_missing_imports = true
+
+# --- pytest (Fase 0d) ---------------------------------------------------------
+# Os testes usam um banco PostgreSQL dedicado (sentinel_qa_test), criado e
+# destruido pelo conftest.py. Requer o container do postgres em execucao:
+#   docker compose up -d postgres
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+# Um unico event loop para toda a suite. Uma engine assincrona do SQLAlchemy
+# nao pode ser usada a partir de loops diferentes: com o loop por funcao, a
+# engine de escopo de sessao seria acessada de um loop diferente do que a
+# criou, e o pool de conexoes quebraria.
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+addopts = "-ra --strict-markers --strict-config"
+filterwarnings = [
+    "ignore::DeprecationWarning:passlib.*",
+]

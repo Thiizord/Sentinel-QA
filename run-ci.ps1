@@ -1,6 +1,7 @@
 # run-ci.ps1 — Execucao sequencial do CI local do Sentinel QA.
 #
 # Escopo: TASK-003 (lint e build) — backend Python/FastAPI e frontend React/TS/Vite.
+#        Fase 0d (testes) — suite pytest do backend, etapa 11.
 # Exit code: 0 se todas as etapas passarem; 1 se qualquer etapa falhar.
 #
 # Garantias:
@@ -67,6 +68,17 @@ try {
     Write-Host "=== ETAPA 10: Frontend - build (vite build) ===" -ForegroundColor Cyan
     npm run build
     if ($LASTEXITCODE -ne 0) { throw "npm run build falhou (exit code $LASTEXITCODE)" }
+    Pop-Location
+    $pushedFrontend = $false
+
+    Write-Host "=== ETAPA 11: Backend - testes (pytest) ===" -ForegroundColor Cyan
+    Write-Host "(os testes rodam DENTRO do container: o PostgreSQL nao publica a porta 5432 no host - decisao D-7 do ADR-002)" -ForegroundColor DarkGray
+    # O banco de teste (sentinel_qa_test) e criado e destruido pelo conftest.py.
+    # O PostgreSQL precisa estar de pe; os demais servicos nao sao necessarios.
+    docker compose up -d postgres
+    if ($LASTEXITCODE -ne 0) { throw "docker compose up -d postgres falhou (exit code $LASTEXITCODE)" }
+    docker compose run --rm --no-deps -T backend pytest tests/ -q
+    if ($LASTEXITCODE -ne 0) { throw "pytest falhou (exit code $LASTEXITCODE)" }
 
     Write-Host "CI_OK: todas as etapas passaram" -ForegroundColor Green
 }
