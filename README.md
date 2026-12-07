@@ -118,13 +118,15 @@ O registro público é opt-in e vem desabilitado por padrão. O primeiro admin �
 ```bash
 docker compose exec \
   -e ADMIN_EMAIL=admin@sentinel.example \
-  -e ADMIN_PASSWORD=AdminPass123 \
+  -e ADMIN_PASSWORD='<escolha-uma-senha-forte-aqui>' \
   backend python -m app.scripts.bootstrap_admin
 ```
 
+> 🔐 **Escolha a sua senha.** O comando é idempotente: rodá-lo de novo com o mesmo e-mail não altera a senha existente. Em produção, o `config.py` rejeita valores que começam com `dev-only`.
+
 ### 4️⃣ Entre
 
-Acesse http://localhost:5173 e autentique-se com as credenciais acima. O fluxo **login → dashboard → logout** já consome a API real.
+Acesse http://localhost:5173 e autentique-se com as credenciais que você definiu no passo anterior. O fluxo **login → dashboard → logout** já consome a API real.
 
 ---
 
