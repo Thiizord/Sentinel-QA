@@ -1,0 +1,6 @@
+/* Entry point do CSS do frontend Sentinel QA.
+   As três diretivas são substituídas pelo Tailwind na build do Vite. */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
