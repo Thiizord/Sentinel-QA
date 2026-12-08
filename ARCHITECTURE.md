@@ -97,8 +97,8 @@ A comunicação entre frontend e backend é síncrona (REST/JSON). A comunicaç�
 **Decisão:** Integrar axe-core para acessibilidade e Lighthouse para desempenho como motores opcionais de análise.
 **Justificativa:** Estendem o escopo de qualidade além de funcional e segurança, entregando relatórios de acessibilidade e desempenho sem complexidade adicional significativa.
 
-### DEC-10: Produto sem IA integrada
-**Decisão:** Nenhum componente de IA generativa fará parte do produto entregue.
+### DEC-10: Sem IA integrada
+**Decisão:** Nenhum componente de Inteligência Artificial (IA) fará parte do produto entregue.
 **Justificativa:** Alinhado ao README.md. Evita dependência de APIs externas, custos variáveis e preocupações de privacidade de dados de teste.
 
 ### DEC-11: Execução assíncrona via Celery
