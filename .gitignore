@@ -1,14 +1,30 @@
+# Worktrees (branches separadas, não pertencem ao main)
+sentinel-minimax/
+sentinel-nemotron/
+
+# Sessões e resumos locais
+SESSION_SUMMARY.md
+
+# Variáveis de ambiente
 .env
 .env.*
 !.env.example
+
+# Python
 __pycache__/
 *.pyc
-*.pyo
 .venv/
 venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node
 node_modules/
 dist/
-.pytest_cache/
-.cache/
-*.log
+.vite/
+
+# IDE / OS
+.idea/
+.vscode/
 .DS_Store
