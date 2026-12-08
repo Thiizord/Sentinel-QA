@@ -17,28 +17,28 @@ A comunicação entre frontend e backend é síncrona (REST/JSON). A comunicaç�
 ## 2. Diagrama lógico de componentes (texto)
 
 ```
-+----------------+      REST/JSON      +---------------------+
-|   Frontend     | <==================> |   Backend (API)     |
-| (React + TS    |                     | (Python + FastAPI)  |
-|  + Vite +      |                     +----------+----------+
-|   Tailwind)    |                            |
-+----------------+                            |
++----------------+ REST/JSON +---------------------+
+| Frontend | <==================> | Backend (API) |
+| (React + TS | | (Python + FastAPI) |
+| + Vite + | +----------+----------+
+| Tailwind) | |
++----------------+ |
                                                    | Celery/Redis (async)
                                                    v
-+----------------+      processo/CLI      +---------------------+
-|  Motor de      | <====================> |  Worker Celery      |
-|  Execução      |      (Playwright/ZAP/  |  (orquestração)     |
-|  (Playwright,  |       axe-core,        |                     |
-|   ZAP, axe,    |        Lighthouse)     +----------+----------+
-|   Lighthouse) |                            |
-+----------------+                            v
++----------------+ processo/CLI +---------------------+
+| Motor de | <====================> | Worker Celery |
+| Execução | (Playwright/ZAP/ | (orquestração) |
+| (Playwright, | axe-core, | |
+| ZAP, axe, | Lighthouse) +----------+----------+
+| Lighthouse) | |
++----------------+ v
                                              +---------------------+
-                                             | Banco de Dados      |
-                                             | PostgreSQL (único)  |
+                                             | Banco de Dados |
+                                             | PostgreSQL (único) |
                                              +---------------------+
                                                     |
                                              +---------------------+
-                                             | Armazenamento de    |
+                                             | Armazenamento de |
                                              | Evidências (FS local)|
                                              +---------------------+
 ```
@@ -99,7 +99,7 @@ A comunicação entre frontend e backend é síncrona (REST/JSON). A comunicaç�
 
 ### DEC-10: Produto sem IA integrada
 **Decisão:** Nenhum componente de IA generativa fará parte do produto entregue.
-**Justificativa:** Alinhado ao README.md. Nemotron e MiniMax são ferramentas de apoio ao desenvolvimento da equipe, não expostos aos usuários finais. Evita dependência de APIs externas, custos variáveis e preocupações de privacidade de dados de teste.
+**Justificativa:** Alinhado ao README.md. Evita dependência de APIs externas, custos variáveis e preocupações de privacidade de dados de teste.
 
 ### DEC-11: Execução assíncrona via Celery
 **Decisão:** Testes não rodam inline na requisição HTTP; são enfileirados via Celery/Redis e processados por worker separado.

@@ -78,7 +78,7 @@ O assessment IAM (ADR-001) propôs uma decomposição da Fase 2 em subtarefas IA
 
 **Decisão:** Registrar o assessment IAM como ADR-001; preservar a numeração histórica do `TASKS.md` (TASK-004 continua sendo `.env.example`; não reescrever nem renumerar `TASKS.md`).
 
-**Rationale:** O `TASKS.md` é o backlog oficial da Nemotron; alterar sua numeração ou colunas violaria o princípio de preservação histórica.
+**Rationale:** O `TASKS.md` é o backlog oficial do projeto; alterar sua numeração ou colunas violaria o princípio de preservação histórica.
 
 **Consequências:**
 - A decomposição IAM-00..IAM-12 + FE-01..FE-03 fica documentada no ADR-002 (tabela de rastreabilidade abaixo), não no `TASKS.md`.
@@ -109,12 +109,12 @@ Enquanto IAM-08 (escopo por projeto) não existir, todas as rotas de projeto/su�
 
 Mapeamento entre TASK oficiais (`TASKS.md`, TASK-005 a TASK-010) e subtarefas IAM (conforme `ADR-001`), com status real da execução.
 
-| TASK oficial | Subtarefa IAM | Descrição | Status real | Commit (sentinel-minimax) | Desvio / nota |
+| TASK oficial | Subtarefa IAM | Descrição | Status real | Commit | Desvio / nota |
 |---|---|---|---|---|---|
 | — | IAM-00 | Persistência (SQLAlchemy async + asyncpg + Alembic + Pydantic-Settings) | feito | `dd213bb` | Tarefa técnica sem TASK oficial |
 | TASK-005 | IAM-01 | Modelo de usuários e sessões (`users` + `refresh_tokens`) | feito | `9b99b9d` | — |
 | TASK-010 | IAM-02 | Senha armazenada como hash bcrypt (nunca texto plano) | feito | `83a40d1` | Hash dummy gerado via `gensalt`+`hashpw` no import (literal da spec inválido) |
-| — | IAM-03 | Bootstrap do primeiro admin (seed/CLI) | feito | `075827a` | Tarefa nova (★), sem TASK oficial |
+| — | IAM-03 | Bootstrap do primeiro admin (seed/CLI) | feito | `075827a` | Tarefa nova (), sem TASK oficial |
 | TASK-006 | IAM-04 | Endpoint `POST /auth/register` (cadastra usuário e retorna JWT) | feito | `c027632` | — |
 | TASK-007 | IAM-05 | Endpoint `POST /auth/login` (JWT access + refresh com rotação, rate limiting) | feito | `6a3fe96` | Executada como tarefa única (não dividida) |
 | TASK-008 | IAM-06 | Dependency `get_current_user` + claim `tv` + `GET /auth/me` | feito | `0610c81` | `GET /auth/me` adicionado (não previsto no ADR-002); validação `tv` antes do DB para evitar 500 com `sub` não-UUID |

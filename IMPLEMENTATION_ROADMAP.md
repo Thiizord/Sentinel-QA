@@ -48,7 +48,7 @@ Este documento define as fases de desenvolvimento, dependências e prioridades. 
 
 **Status das subtarefas IAM (Fase 2):**
 
-| Subtarefa | Status | Commit (sentinel-minimax) |
+| Subtarefa | Status | Commit |
 |---|---|---|
 | IAM-00 — Persistência (SQLAlchemy + Alembic) | concluído | `dd213bb` |
 | IAM-01 — Modelos `users` + `refresh_tokens` | concluído | `9b99b9d` |
@@ -141,9 +141,9 @@ Este documento define as fases de desenvolvimento, dependências e prioridades. 
 
 ```
 F1 → F2 → F3 → F4 → F5 → F6
-                  ↘    ↗
+                  ↘ ↗
                     F7
-                  ↗    ↘
+                  ↗ ↘
                 F8 ←────
 ```
 

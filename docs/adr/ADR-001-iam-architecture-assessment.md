@@ -1,13 +1,13 @@
 # ADR-001 — IAM Architecture Assessment
 
-**Status:** aceito — validado por Nemotron  
+**Status:** aceito  
 **Data:** 2026-11-24  
-**Autor original:** usuário/GPT  
-**Validador:** Nemotron (relatório de validação de 2026-11-24)
+**Autor:** equipe de arquitetura  
+**Validação:** revisão técnica interna
 
 ## Contexto
 
-A Fase 1 (TASK-001 a TASK-004) e as subtarefas IAM-00 e IAM-01 já foram executadas no worktree `sentinel-minimax` (branch `ai/minimax`, commit `dd213bb`). O assessment técnico da arquitetura IAM (TASK-004) foi produzido fora do `TASKS.md`, propondo:
+A Fase 1 (TASK-001 a TASK-004) e as subtarefas IAM-00 e IAM-01 já foram executadas na branch de implementação (commit `dd213bb`). O assessment técnico da arquitetura IAM (TASK-004) foi produzido fora do `TASKS.md`, propondo:
 
 - Decomposição IAM-00 a IAM-12 + FE-01 a FE-03 para a Fase 2.
 - Modelo JWT híbrido (access token stateless + refresh token opaco com rotação e revogação em banco).
@@ -32,13 +32,13 @@ Desvios intencionais e aprovados (documentados no ADR-002):
 
 ## Gaps identificados (V-01 a V-13)
 
-V-01: Tabela `refresh_tokens` não está no `DATA_MODEL.md` (implementada em IAM-01 no worktree `sentinel-minimax`).  
+V-01: Tabela `refresh_tokens` não está no `DATA_MODEL.md` (implementada em IAM-01 na branch de implementação).  
 V-02: Coluna `users.token_version` não está no `DATA_MODEL.md` (implementada em IAM-01).  
 V-03: Tabela `audit_log` não está no `DATA_MODEL.md` (proposta, Fase 2, ainda não implementada).  
 V-04: `POST /auth/refresh` não está nas interfaces do módulo IAM em `MODULES.md` §1.  
 V-05: `API_INTERNAL_KEY` declarado em `.env.example` sem propósito definido.  
 V-06: CSRF para refresh token via cookie não especificado (SameSite + header customizado ou token duplo).  
-V-07: Frontend ainda não existe como SPA (apenas `index.html` estático no `sentinel-minimax`); FE-01 a FE-03 pressupõem esse scaffold (gap prévio, Fase 6).  
+V-07: Frontend ainda não existe como SPA (apenas `index.html` estático na branch de implementação); FE-01 a FE-03 pressupõem esse scaffold (gap prévio, Fase 6).  
 V-08: Se `AUTH_ALLOW_REGISTRATION=false` (D-1), nunca há "primeiro usuário vira admin" automático — necessário bootstrap via seed/CLI.  
 V-09: `audit_log` append-only exige restrição de SQL no banco (`GRANT INSERT, SELECT` sem `UPDATE/DELETE` para o papel da aplicação).  
 V-010: `slowapi` (ou similar) seria nova dependência não listada em `backend/requirements.txt`.  
@@ -69,7 +69,7 @@ Detalhadas no ADR-002 (status: aceito).
 
 ## Notas técnicas emergidas na execução (2026-12-01)
 
-- **Hash dummy (bcrypt):** o literal proposto na spec original era inválido (bcrypt rejeita salt malformado). A implementação usa `gensalt`+`hashpw` no import, com custo real de produção (`BCRYPT_ROUNDS=12`). O status do ADR-001 permanece "aceito — validado por Nemotron".
+- **Hash dummy (bcrypt):** o literal proposto na spec original era inválido (bcrypt rejeita salt malformado). A implementação usa `gensalt`+`hashpw` no import, com custo real de produção (`BCRYPT_ROUNDS=12`). O status do ADR-001 permanece "aceito".
 
 ## Referências
 

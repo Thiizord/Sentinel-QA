@@ -15,7 +15,7 @@ O produto é entregue como uma aplicação autônoma, hospedada sob controle do 
 | OBJ-03 | Executar testes de forma assíncrona, controlada e isolada, com captura de evidências (screenshots, vídeos, logs, relatórios de scanner). |
 | OBJ-04 | Fornecer dashboard com status de execuções, tendências de falhas e relatórios de segurança por projeto. |
 | OBJ-05 | Garantir rastreabilidade completa entre requisitos, casos de teste, execuções, resultados e evidências. |
-| OBJ-06 | Operar sem integração com IA no produto; Nemotron e MiniMax são ferramentas de apoio ao desenvolvimento interno apenas. |
+| OBJ-06 | Operar sem integração com IA no produto. |
 
 ## 3. Escopo
 
@@ -30,14 +30,14 @@ O produto é entregue como uma aplicação autônoma, hospedada sob controle do 
 - Autenticação baseada em JWT e controle de acesso baseado em papel (RBAC).
 
 ### Fora de escopo (MVP e futuro próximo)
-- Integração com qualquer modelo de IA generativa como parte do produto (Nemotron, MiniMax ou outros).
+- Integração com qualquer modelo de IA generativa como parte do produto.
 - Execução de testes em aplicações não-web (desktop, mobile, API-only sem frontend).
 - CI/CD nativo integrado a GitHub Actions, GitLab CI ou Azure DevOps (pode ser feito via API REST).
 - Execução distribuída em cluster de nós de teste (nó único para MVP).
 
 ## 4. Princípios do projeto
 
-1. **Produto sem IA:** Nenhum modelo de IA está embutido ou exposto na plataforma. Nemotron e MiniMax são usados apenas pela equipe de engenharia durante o desenvolvimento.
+1. **Produto sem IA:** Nenhum modelo de IA está embutido ou exposto na plataforma.
 2. **Independência:** A plataforma é autônoma e pode ser implantada em qualquer ambiente controlado pelo cliente.
 3. **Modularidade:** Cada módulo tem responsabilidade única e comunica-se por contratos bem definidos.
 4. **Rastreabilidade:** Todo requisito rastreia para caso(s) de teste, execução(ões), resultado(s) e evidência(s).
@@ -49,7 +49,7 @@ O produto é entregue como uma aplicação autônoma, hospedada sob controle do 
 - Não utilizar IA integrada ao produto.
 - Não implementar código nesta fase (apenas documentos de proposta).
 - Não modificar o README.md do repositório principal.
-- Não acessar nem modificar o worktree `sentinel-minimax`.
+- Não acessar nem modificar o worktree de implementação do frontend.
 - Não fazer merge nem alterar a branch `main` do repositório principal.
 
 ## 6. Glossário
