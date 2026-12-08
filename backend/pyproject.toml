@@ -1,0 +1,64 @@
+# Configuração de ferramentas de qualidade do backend Sentinel QA.
+# Usada por: ruff (lint + format) e mypy (tipos).
+# Pipeline local: run-ci.ps1 | CI futuro: .github/workflows/ci.yml
+
+[tool.ruff]
+target-version = "py312"
+line-length = 88
+extend-exclude = [".venv", "__pycache__", "alembic/versions", "alembic/env.py"]
+
+[tool.ruff.lint]
+# Conjuntos mínimos e estáveis: erros de sintaxe (E9), erros de lógica (F),
+# verificações modernizadoras seguras (UP) e importações (I).
+select = ["E4", "E7", "E9", "F", "I"]
+ignore = []
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+line-ending = "auto"
+
+[tool.mypy]
+python_version = "3.12"
+warn_unused_configs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+no_implicit_optional = true
+check_untyped_defs = true
+disallow_untyped_defs = false
+exclude = ["^\\.venv/", "^__pycache__/", "alembic/"]
+
+# O ambiente de CI da TASK-003 instala somente ruff e mypy no virtualenv,
+# sem as dependencias de aplicacao. Tolerar imports de pacotes de terceiros
+# nao instalados (fastapi/uvicorn/pydantic/sqlalchemy) para que a verificacao
+# de tipos foque na consistencia do codigo do projeto.
+# IAM-00 adicionou pydantic_settings: o mesmo racional se aplica ao novo
+# modulo app/core/config.py, para que o CI continue verde em um virtualenv
+# recem-criado (apenas ruff e mypy instalados).
+# IAM-02 adicionou bcrypt (hash de senha), pelo mesmo motivo.
+# IAM-05 adicionou jwt (PyJWT, access token) e slowapi (rate limiting), pelo
+# mesmo motivo.
+# A Fase 0d adiciona pytest, pytest-asyncio e httpx, pelo mesmo motivo.
+[[tool.mypy.overrides]]
+module = ["fastapi", "fastapi.*", "uvicorn", "uvicorn.*", "pydantic", "pydantic.*", "pydantic_settings", "pydantic_settings.*", "sqlalchemy", "sqlalchemy.*", "celery", "celery.*", "bcrypt", "bcrypt.*", "jwt", "jwt.*", "slowapi", "slowapi.*", "pytest", "pytest.*", "httpx", "httpx.*"]
+ignore_missing_imports = true
+
+# --- pytest (Fase 0d) ---------------------------------------------------------
+# Os testes usam um banco PostgreSQL dedicado (sentinel_qa_test), criado e
+# destruido pelo conftest.py. Requer o container do postgres em execucao:
+#   docker compose up -d postgres
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+# Um unico event loop para toda a suite. Uma engine assincrona do SQLAlchemy
+# nao pode ser usada a partir de loops diferentes: com o loop por funcao, a
+# engine de escopo de sessao seria acessada de um loop diferente do que a
+# criou, e o pool de conexoes quebraria.
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+addopts = "-ra --strict-markers --strict-config"
+filterwarnings = [
+    "ignore::DeprecationWarning:passlib.*",
+]
